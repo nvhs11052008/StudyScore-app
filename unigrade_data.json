@@ -1,0 +1,121 @@
+[
+  {
+    "id": "c_7_4520",
+    "name": "TN Vật Lý Cơ và Nhiệt",
+    "credits": 1,
+    "semester": "HK1 2026",
+    "weights": {
+      "bt": 20.0,
+      "gk": 20.0,
+      "ck": 60.0
+    },
+    "scores": {
+      "bt": 10.0,
+      "gk": 10.0,
+      "ck": 10.0
+    },
+    "target": 8.5
+  },
+  {
+    "id": "c_6_9289",
+    "name": "Vật lý Cơ và Nhiệt",
+    "credits": 3,
+    "semester": "HK1 2026",
+    "weights": {
+      "bt": 20.0,
+      "gk": 20.0,
+      "ck": 60.0
+    },
+    "scores": {
+      "bt": 10.0,
+      "gk": 7.5,
+      "ck": 8.5
+    },
+    "target": 8.5
+  },
+  {
+    "id": "c_5_6436",
+    "name": "Triết học Mác - Lênin",
+    "credits": 3,
+    "semester": "HK1 2026",
+    "weights": {
+      "bt": 20.0,
+      "gk": 20.0,
+      "ck": 60.0
+    },
+    "scores": {
+      "bt": 10.0,
+      "gk": 8.0,
+      "ck": 8.5
+    },
+    "target": 8.5
+  },
+  {
+    "id": "c_4_6793",
+    "name": "Pháp luật đại cương",
+    "credits": 2,
+    "semester": "HK1 2026",
+    "weights": {
+      "bt": 20.0,
+      "gk": 20.0,
+      "ck": 60.0
+    },
+    "scores": {
+      "bt": 10.0,
+      "gk": 9.0,
+      "ck": 8.5
+    },
+    "target": 8.5
+  },
+  {
+    "id": "c_3_5922",
+    "name": "Nhập môn ngành BIM & AI",
+    "credits": 2,
+    "semester": "HK1 2026",
+    "weights": {
+      "bt": 20.0,
+      "gk": 20.0,
+      "ck": 60.0
+    },
+    "scores": {
+      "bt": 8.0,
+      "gk": 8.3,
+      "ck": 8.5
+    },
+    "target": 8.5
+  },
+  {
+    "id": "c_2_7340",
+    "name": "Hình họa - Vẽ kỹ thuật",
+    "credits": 3,
+    "semester": "HK1 2026",
+    "weights": {
+      "bt": 20.0,
+      "gk": 20.0,
+      "ck": 60.0
+    },
+    "scores": {
+      "bt": 10.0,
+      "gk": 9.8,
+      "ck": 8.5
+    },
+    "target": 8.5
+  },
+  {
+    "id": "c_3_2893",
+    "name": "Giải tích",
+    "credits": 4,
+    "semester": "HK1 2026",
+    "weights": {
+      "bt": 20.0,
+      "gk": 20.0,
+      "ck": 60.0
+    },
+    "scores": {
+      "bt": 10.0,
+      "gk": 7.5,
+      "ck": 8.5
+    },
+    "target": 8.5
+  }
+]
