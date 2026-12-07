@@ -1,0 +1,1470 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudyScore — Quản Lý Điểm &amp; Đề Cử Mục Tiêu</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 1;
+    }
+    .tab-active {
+      background-color: #4f46e5;
+      color: #ffffff;
+      box-shadow: 0 1px 3px rgba(79, 70, 229, 0.3);
+    }
+    .toast-enter {
+      animation: slideUp 0.25s ease-out forwards;
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 truncate">StudyScore</h1>
+          <p class="text-xs text-slate-500 hidden sm:block truncate">Quản lý điểm &amp; đề cử mục tiêu sinh viên</p>
+        </div>
+      </div>
+
+      <nav class="flex items-center gap-1.5 sm:gap-2">
+        <button id="btn-tab-simulator" type="button" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors tab-active flex items-center gap-1.5">
+          <i data-lucide="calculator" class="w-4 h-4"></i>
+          <span>Tính &amp; Đề cử</span>
+        </button>
+        <button id="btn-tab-courses" type="button" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors flex items-center gap-1.5">
+          <i data-lucide="book-open" class="w-4 h-4"></i>
+          <span>Bảng điểm</span>
+          <span id="badge-course-count" class="ml-0.5 px-1.5 py-0.5 text-[11px] rounded-full bg-slate-200 text-slate-700 font-semibold">0</span>
+        </button>
+        <button id="btn-open-data-modal" type="button" title="Sao lưu / Dữ liệu mẫu" class="p-2 rounded-lg text-slate-600 hover:bg-slate-100 transition-colors">
+          <i data-lucide="database" class="w-4 h-4"></i>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Summary KPI Cards -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+          <span>GPA Tích lũy (Hệ 4)</span>
+          <span class="p-1.5 rounded-lg bg-indigo-50 text-indigo-600"><i data-lucide="award" class="w-4 h-4"></i></span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpi-gpa4" class="text-2xl sm:text-3xl font-extrabold text-slate-900">0.00</span>
+          <span class="text-xs text-slate-400">/ 4.00</span>
+        </div>
+        <p id="kpi-rank" class="mt-1 text-xs font-medium text-indigo-600">Chưa có dữ liệu</p>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+          <span>Điểm TB (Hệ 10)</span>
+          <span class="p-1.5 rounded-lg bg-emerald-50 text-emerald-600"><i data-lucide="trending-up" class="w-4 h-4"></i></span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpi-gpa10" class="text-2xl sm:text-3xl font-extrabold text-slate-900">0.00</span>
+          <span class="text-xs text-slate-400">/ 10.0</span>
+        </div>
+        <p id="kpi-completed-count" class="mt-1 text-xs text-slate-500">0 môn đã có đủ điểm</p>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+          <span>Tín chỉ tích lũy</span>
+          <span class="p-1.5 rounded-lg bg-amber-50 text-amber-600"><i data-lucide="layers" class="w-4 h-4"></i></span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpi-credits-earned" class="text-2xl sm:text-3xl font-extrabold text-slate-900">0</span>
+          <span id="kpi-credits-total" class="text-xs text-slate-400">/ 0 TC</span>
+        </div>
+        <p class="mt-1 text-xs text-slate-500">Tính trên các môn đạt (&ge; 4.0)</p>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+          <span>Môn đang theo dõi</span>
+          <span class="p-1.5 rounded-lg bg-sky-50 text-sky-600"><i data-lucide="target" class="w-4 h-4"></i></span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpi-in-progress" class="text-2xl sm:text-3xl font-extrabold text-slate-900">0</span>
+          <span class="text-xs text-slate-400">môn</span>
+        </div>
+        <p class="mt-1 text-xs text-slate-500">Chưa nhập đủ BT, GK, CK</p>
+      </div>
+    </section>
+
+    <!-- VIEW 1: SIMULATOR & TARGET RECOMMENDER -->
+    <section id="view-simulator" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Left Column: Input Form & Formula -->
+      <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Nhập điểm &amp; Công thức</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Để trống các mục chưa thi để nhận đề cử điểm mục tiêu</p>
+          </div>
+          <button id="btn-reset-form" type="button" class="text-xs font-medium text-slate-500 hover:text-indigo-600 px-2.5 py-1.5 rounded-lg hover:bg-slate-100 transition-colors">
+            Làm mới
+          </button>
+        </div>
+
+        <!-- Load existing course -->
+        <div>
+          <label for="sim-load-course" class="block text-xs font-semibold text-slate-700 mb-1.5">Chọn nhanh môn từ bảng điểm (tùy chọn)</label>
+          <select id="sim-load-course" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+            <option value="">-- Tạo môn mới / Tính nháp tự do --</option>
+          </select>
+        </div>
+
+        <!-- Course Info -->
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+          <div class="sm:col-span-6">
+            <label for="sim-name" class="block text-xs font-semibold text-slate-700 mb-1">Tên môn học</label>
+            <input id="sim-name" type="text" placeholder="VD: Cấu trúc dữ liệu" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="sm:col-span-3">
+            <label for="sim-credits" class="block text-xs font-semibold text-slate-700 mb-1">Tín chỉ</label>
+            <input id="sim-credits" type="number" min="1" max="15" step="1" value="3" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="sm:col-span-3">
+            <label for="sim-semester" class="block text-xs font-semibold text-slate-700 mb-1">Học kỳ</label>
+            <input id="sim-semester" type="text" value="HK1 2026" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <!-- Formula Weights -->
+        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-slate-700">Công thức trọng số (%)</span>
+            <div class="flex flex-wrap gap-1">
+              <button type="button" data-preset="20,30,50" class="preset-btn px-2 py-0.5 text-[11px] font-medium rounded-md bg-white border border-slate-200 hover:border-indigo-400 hover:text-indigo-600 transition-colors">20-30-50</button>
+              <button type="button" data-preset="10,30,60" class="preset-btn px-2 py-0.5 text-[11px] font-medium rounded-md bg-white border border-slate-200 hover:border-indigo-400 hover:text-indigo-600 transition-colors">10-30-60</button>
+              <button type="button" data-preset="20,20,60" class="preset-btn px-2 py-0.5 text-[11px] font-medium rounded-md bg-white border border-slate-200 hover:border-indigo-400 hover:text-indigo-600 transition-colors">20-20-60</button>
+              <button type="button" data-preset="30,20,50" class="preset-btn px-2 py-0.5 text-[11px] font-medium rounded-md bg-white border border-slate-200 hover:border-indigo-400 hover:text-indigo-600 transition-colors">30-20-50</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5">
+            <div>
+              <label for="sim-w-bt" class="block text-[11px] font-medium text-slate-500 mb-1">% Bài tập (BT)</label>
+              <input id="sim-w-bt" type="number" min="0" max="100" step="5" value="20" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="sim-w-gk" class="block text-[11px] font-medium text-slate-500 mb-1">% Giữa kỳ (GK)</label>
+              <input id="sim-w-gk" type="number" min="0" max="100" step="5" value="30" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="sim-w-ck" class="block text-[11px] font-medium text-slate-500 mb-1">% Cuối kỳ (CK)</label>
+              <input id="sim-w-ck" type="number" min="0" max="100" step="5" value="50" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+
+          <div id="weight-warning" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2">
+            <span id="weight-warning-text">Tổng trọng số đang là 0% (cần 100%).</span>
+            <button id="btn-normalize-weights" type="button" class="underline font-semibold shrink-0">Chuẩn hóa</button>
+          </div>
+          <p id="formula-preview" class="text-[11px] text-slate-500 font-mono">Điểm = 0.20×BT + 0.30×GK + 0.50×CK</p>
+        </div>
+
+        <!-- Score Inputs -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-semibold text-slate-700">Điểm thành phần (thang 10)</span>
+            <span class="text-[11px] text-slate-400">Bỏ trống mục chưa có điểm</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2.5">
+            <div>
+              <label for="sim-bt" class="block text-xs font-medium text-slate-600 mb-1">Bài tập (BT)</label>
+              <input id="sim-bt" type="number" min="0" max="10" step="0.1" placeholder="Trống" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="sim-gk" class="block text-xs font-medium text-slate-600 mb-1">Giữa kỳ (GK)</label>
+              <input id="sim-gk" type="number" min="0" max="10" step="0.1" placeholder="Trống" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="sim-ck" class="block text-xs font-medium text-slate-600 mb-1">Cuối kỳ (CK)</label>
+              <input id="sim-ck" type="number" min="0" max="10" step="0.1" placeholder="Trống" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Target Selector -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="sim-target" class="text-xs font-semibold text-slate-700">Mục tiêu mong muốn (Hệ 10)</label>
+            <span id="target-letter-hint" class="text-xs font-bold text-indigo-600">Mức A (4.0)</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-target="9.0" class="target-chip px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:border-indigo-400">A+ (9.0)</button>
+            <button type="button" data-target="8.5" class="target-chip px-2.5 py-1 rounded-lg text-xs font-semibold border border-indigo-500 bg-indigo-50 text-indigo-700">A (8.5)</button>
+            <button type="button" data-target="8.0" class="target-chip px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:border-indigo-400">B+ (8.0)</button>
+            <button type="button" data-target="7.0" class="target-chip px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:border-indigo-400">B (7.0)</button>
+            <button type="button" data-target="6.5" class="target-chip px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:border-indigo-400">C+ (6.5)</button>
+            <button type="button" data-target="5.5" class="target-chip px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:border-indigo-400">C (5.5)</button>
+            <button type="button" data-target="4.0" class="target-chip px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:border-indigo-400">D (4.0)</button>
+          </div>
+          <input id="sim-target" type="number" min="0" max="10" step="0.1" value="8.5" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <!-- Save Action -->
+        <div class="pt-1 flex gap-2">
+          <button id="btn-save-course" type="button" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm py-2.5 px-4 rounded-xl shadow-sm transition-colors flex items-center justify-center gap-2">
+            <i data-lucide="save" class="w-4 h-4"></i>
+            <span id="btn-save-label">Lưu vào bảng điểm</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Right Column: Real-time Analysis & Recommendations -->
+      <div class="lg:col-span-7 space-y-5">
+
+        <!-- Status & Progress Banner -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <span id="sim-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                Đang mô phỏng
+              </span>
+              <h3 id="sim-headline" class="mt-2 text-xl sm:text-2xl font-extrabold text-slate-900">
+                Nhập ít nhất 1 điểm để xem đề cử
+              </h3>
+              <p id="sim-subline" class="text-sm text-slate-600 mt-1">
+                Hệ thống sẽ tính điểm bạn đã tích lũy và khoảng cách đến mục tiêu.
+              </p>
+            </div>
+            <div class="text-right bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 shrink-0">
+              <div class="text-[11px] font-medium text-slate-500 uppercase tracking-wide">Đã tích lũy</div>
+              <div class="flex items-baseline justify-end gap-1 mt-0.5">
+                <span id="sim-earned-points" class="text-2xl font-extrabold text-indigo-600">0.00</span>
+                <span id="sim-target-display" class="text-xs text-slate-500">/ 8.50</span>
+              </div>
+              <div id="sim-gap-badge" class="text-xs font-semibold text-amber-600 mt-0.5">Còn thiếu 8.50</div>
+            </div>
+          </div>
+
+          <!-- Progress Bar -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs font-medium text-slate-500">
+              <span>Tiến độ đạt mục tiêu (<span id="sim-progress-pct">0%</span>)</span>
+              <span id="sim-max-possible-label">Tối đa có thể đạt: 10.00</span>
+            </div>
+            <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+              <div id="sim-progress-bar" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recommendation Cards -->
+        <div id="recommendations-panel" class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="compass" class="w-4 h-4 text-indigo-600"></i>
+                <span>Đề cử mức điểm phù hợp</span>
+              </h3>
+              <p id="rec-subtitle" class="text-xs text-slate-500 mt-0.5">Các phương án giúp bạn chạm tới mục tiêu mong muốn</p>
+            </div>
+          </div>
+
+          <div id="rec-cards-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+
+        <!-- Interactive What-If Sliders (shown when 1 or 2 components are missing) -->
+        <div id="whatif-panel" class="hidden bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="sliders-horizontal" class="w-4 h-4 text-indigo-600"></i>
+                <span>Mức độ bạn mong muốn</span>
+              </h3>
+              <p class="text-xs text-slate-500 mt-0.5">Thử thay đổi điểm các mục chưa thi để xem điểm tổng kết dự kiến</p>
+            </div>
+            <div class="text-right">
+              <span class="text-[11px] text-slate-500 block">Dự kiến TK</span>
+              <span id="whatif-total" class="text-lg font-extrabold text-indigo-600">0.00</span>
+              <span id="whatif-letter" class="ml-1 text-xs font-bold px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700">F</span>
+            </div>
+          </div>
+
+          <div id="whatif-sliders" class="space-y-3">
+            <!-- Dynamically populated sliders -->
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- VIEW 2: COURSES TABLE & ANALYTICS -->
+    <section id="view-courses" class="hidden space-y-6">
+
+      <!-- Filters & Actions -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5 flex-1 min-w-[240px]">
+          <div class="relative flex-1 min-w-[180px] max-w-xs">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="filter-search" type="text" placeholder="Tìm tên môn học..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <select id="filter-semester" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="ALL">Tất cả học kỳ</option>
+          </select>
+          <select id="filter-status" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="ALL">Tất cả trạng thái</option>
+            <option value="COMPLETE">Đã đủ điểm</option>
+            <option value="INCOMPLETE">Đang học (thiếu điểm)</option>
+          </select>
+        </div>
+
+        <button id="btn-add-new-from-table" type="button" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-4 py-2 rounded-xl shadow-sm transition-colors flex items-center gap-1.5">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Thêm môn học</span>
+        </button>
+      </div>
+
+      <!-- Courses Table -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                <th class="py-3 px-4">Môn học</th>
+                <th class="py-3 px-3 text-center">TC</th>
+                <th class="py-3 px-3 text-center">Công thức</th>
+                <th class="py-3 px-3 text-center">BT</th>
+                <th class="py-3 px-3 text-center">GK</th>
+                <th class="py-3 px-3 text-center">CK</th>
+                <th class="py-3 px-3 text-center">Tổng kết</th>
+                <th class="py-3 px-4">Mục tiêu &amp; Đề cử</th>
+                <th class="py-3 px-4 text-right">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="courses-tbody" class="divide-y divide-slate-100 text-sm">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+        <div id="empty-courses-state" class="hidden py-12 text-center px-4">
+          <p class="text-slate-500 text-sm">Không tìm thấy môn học nào phù hợp.</p>
+        </div>
+      </div>
+
+      <!-- Analytics Charts -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <h3 class="text-sm font-bold text-slate-900 mb-3">Phân bố điểm chữ (Các môn đã hoàn thành)</h3>
+          <div class="relative h-72">
+            <canvas id="chart-grade-dist"></canvas>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <h3 class="text-sm font-bold text-slate-900 mb-3">Điểm tích lũy hiện tại so với Mục tiêu</h3>
+          <div class="relative h-72">
+            <canvas id="chart-target-compare"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Data Management Modal -->
+  <div id="data-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-slate-900">Quản lý dữ liệu</h3>
+        <button id="btn-close-data-modal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-600">Dữ liệu bảng điểm được lưu tự động trên trình duyệt của bạn. Bạn có thể xuất sao lưu, nhập lại hoặc khôi phục dữ liệu mẫu.</p>
+      <div class="space-y-2.5">
+        <button id="btn-export-json" type="button" class="w-full py-2.5 px-4 rounded-xl border border-slate-300 hover:bg-slate-50 text-sm font-semibold text-slate-700 flex items-center justify-center gap-2">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>Xuất file sao lưu (.json)</span>
+        </button>
+        <label class="w-full py-2.5 px-4 rounded-xl border border-slate-300 hover:bg-slate-50 text-sm font-semibold text-slate-700 flex items-center justify-center gap-2 cursor-pointer">
+          <i data-lucide="upload" class="w-4 h-4"></i>
+          <span>Nhập từ file (.json)</span>
+          <input id="input-import-json" type="file" accept=".json" class="hidden" />
+        </label>
+        <button id="btn-restore-sample" type="button" class="w-full py-2.5 px-4 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-sm font-semibold text-amber-800 flex items-center justify-center gap-2">
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          <span>Khôi phục dữ liệu mẫu</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'studyscore_courses_v1';
+
+      const SAMPLE_COURSES = [
+        {
+          id: 'c1',
+          name: 'Cấu trúc dữ liệu & Giải thuật',
+          credits: 4,
+          semester: 'HK1 2026',
+          weights: { bt: 20, gk: 30, ck: 50 },
+          scores: { bt: 8.5, gk: 7.5, ck: 8.5 },
+          target: 8.5
+        },
+        {
+          id: 'c2',
+          name: 'Cơ sở dữ liệu',
+          credits: 3,
+          semester: 'HK1 2026',
+          weights: { bt: 20, gk: 30, ck: 50 },
+          scores: { bt: 9.0, gk: null, ck: null },
+          target: 8.5
+        },
+        {
+          id: 'c3',
+          name: 'Mạng máy tính',
+          credits: 3,
+          semester: 'HK1 2026',
+          weights: { bt: 10, gk: 30, ck: 60 },
+          scores: { bt: 8.0, gk: 7.0, ck: null },
+          target: 8.0
+        },
+        {
+          id: 'c4',
+          name: 'Xác suất thống kê',
+          credits: 3,
+          semester: 'HK2 2025',
+          weights: { bt: 20, gk: 20, ck: 60 },
+          scores: { bt: 8.0, gk: 7.5, ck: 7.0 },
+          target: 7.0
+        },
+        {
+          id: 'c5',
+          name: 'Lập trình hướng đối tượng',
+          credits: 4,
+          semester: 'HK2 2025',
+          weights: { bt: 30, gk: 20, ck: 50 },
+          scores: { bt: 9.2, gk: 8.8, ck: 9.0 },
+          target: 8.5
+        }
+      ];
+
+      let courses = [];
+      let editingCourseId = null;
+      let activeTab = 'simulator';
+      let chartDist = null;
+      let chartCompare = null;
+
+      // DOM Elements
+      const elTabSim = document.getElementById('btn-tab-simulator');
+      const elTabCourses = document.getElementById('btn-tab-courses');
+      const elViewSim = document.getElementById('view-simulator');
+      const elViewCourses = document.getElementById('view-courses');
+      const elBadgeCount = document.getElementById('badge-course-count');
+
+      const elLoadCourse = document.getElementById('sim-load-course');
+      const elName = document.getElementById('sim-name');
+      const elCredits = document.getElementById('sim-credits');
+      const elSemester = document.getElementById('sim-semester');
+      const elWBt = document.getElementById('sim-w-bt');
+      const elWGk = document.getElementById('sim-w-gk');
+      const elWCk = document.getElementById('sim-w-ck');
+      const elBt = document.getElementById('sim-bt');
+      const elGk = document.getElementById('sim-gk');
+      const elCk = document.getElementById('sim-ck');
+      const elTarget = document.getElementById('sim-target');
+      const elTargetHint = document.getElementById('target-letter-hint');
+      const elWeightWarning = document.getElementById('weight-warning');
+      const elWeightWarningText = document.getElementById('weight-warning-text');
+      const elFormulaPreview = document.getElementById('formula-preview');
+
+      const elBtnSave = document.getElementById('btn-save-course');
+      const elBtnSaveLabel = document.getElementById('btn-save-label');
+
+      // Helpers
+      function loadCourses() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              return parsed;
+            }
+          }
+        } catch (e) {
+          // Ignore storage error
+        }
+        return JSON.parse(JSON.stringify(SAMPLE_COURSES));
+      }
+
+      function saveCourses() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(courses));
+        } catch (e) {
+          // Ignore storage error
+        }
+      }
+
+      function showToast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        const colorClass = type === 'error'
+          ? 'bg-rose-600 text-white'
+          : type === 'info'
+            ? 'bg-slate-800 text-white'
+            : 'bg-emerald-600 text-white';
+        toast.className = `toast-enter px-4 py-2.5 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 ${colorClass}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.remove();
+        }, 3000);
+      }
+
+      function parseScore(val) {
+        if (val === '' || val === null || val === undefined) return null;
+        const num = parseFloat(val);
+        if (Number.isNaN(num)) return null;
+        return Math.max(0, Math.min(10, num));
+      }
+
+      function parseWeight(val) {
+        const num = parseFloat(val);
+        if (Number.isNaN(num) || num < 0) return 0;
+        return num;
+      }
+
+      function convertGrade10To4(score) {
+        if (score === null || Number.isNaN(score)) return { letter: '--', gpa4: null, badge: 'bg-slate-100 text-slate-600' };
+        if (score >= 9.0) return { letter: 'A+', gpa4: 4.0, badge: 'bg-emerald-100 text-emerald-800' };
+        if (score >= 8.5) return { letter: 'A', gpa4: 4.0, badge: 'bg-emerald-100 text-emerald-700' };
+        if (score >= 8.0) return { letter: 'B+', gpa4: 3.5, badge: 'bg-sky-100 text-sky-700' };
+        if (score >= 7.0) return { letter: 'B', gpa4: 3.0, badge: 'bg-sky-100 text-sky-600' };
+        if (score >= 6.5) return { letter: 'C+', gpa4: 2.5, badge: 'bg-amber-100 text-amber-800' };
+        if (score >= 5.5) return { letter: 'C', gpa4: 2.0, badge: 'bg-amber-100 text-amber-700' };
+        if (score >= 5.0) return { letter: 'D+', gpa4: 1.5, badge: 'bg-orange-100 text-orange-700' };
+        if (score >= 4.0) return { letter: 'D', gpa4: 1.0, badge: 'bg-orange-100 text-orange-800' };
+        return { letter: 'F', gpa4: 0.0, badge: 'bg-rose-100 text-rose-700' };
+      }
+
+      function getRankLabel(gpa4) {
+        if (gpa4 === null) return 'Chưa có dữ liệu';
+        if (gpa4 >= 3.6) return 'Xuất sắc';
+        if (gpa4 >= 3.2) return 'Giỏi';
+        if (gpa4 >= 2.5) return 'Khá';
+        if (gpa4 >= 2.0) return 'Trung bình';
+        return 'Yếu / Cảnh báo';
+      }
+
+      function computeCourseStats(course) {
+        const wBt = parseWeight(course.weights.bt);
+        const wGk = parseWeight(course.weights.gk);
+        const wCk = parseWeight(course.weights.ck);
+        const totalW = wBt + wGk + wCk;
+        const normBt = totalW > 0 ? wBt / totalW : 0;
+        const normGk = totalW > 0 ? wGk / totalW : 0;
+        const normCk = totalW > 0 ? wCk / totalW : 0;
+
+        const bt = course.scores.bt;
+        const gk = course.scores.gk;
+        const ck = course.scores.ck;
+
+        const parts = [
+          { key: 'bt', label: 'Bài tập (BT)', short: 'BT', weight: normBt, score: bt },
+          { key: 'gk', label: 'Giữa kỳ (GK)', short: 'GK', weight: normGk, score: gk },
+          { key: 'ck', label: 'Cuối kỳ (CK)', short: 'CK', weight: normCk, score: ck }
+        ];
+
+        let earned = 0;
+        let remainingMax = 0;
+        const entered = [];
+        const missing = [];
+
+        parts.forEach((p) => {
+          if (p.score !== null) {
+            earned += p.score * p.weight;
+            entered.push(p);
+          } else {
+            remainingMax += 10 * p.weight;
+            missing.push(p);
+          }
+        });
+
+        const isComplete = missing.length === 0 && totalW > 0;
+        const maxPossible = earned + remainingMax;
+
+        return {
+          totalW,
+          parts,
+          entered,
+          missing,
+          earned,
+          maxPossible,
+          isComplete,
+          finalScore: isComplete ? earned : null
+        };
+      }
+
+      function getFeasibilityBadge(scoreNeeded) {
+        if (scoreNeeded <= 0) return { text: 'Đã chắc chắn đạt', cls: 'bg-emerald-100 text-emerald-700' };
+        if (scoreNeeded <= 6.5) return { text: 'Rất khả thi', cls: 'bg-emerald-100 text-emerald-700' };
+        if (scoreNeeded <= 8.2) return { text: 'Vừa sức', cls: 'bg-sky-100 text-sky-700' };
+        if (scoreNeeded <= 10.0) return { text: 'Thử thách cao', cls: 'bg-amber-100 text-amber-800' };
+        return { text: 'Không khả thi (>10)', cls: 'bg-rose-100 text-rose-700' };
+      }
+
+      // Render KPIs
+      function renderKPIs() {
+        let totalWeighted4 = 0;
+        let totalWeighted10 = 0;
+        let completedCredits = 0;
+        let earnedCredits = 0;
+        let totalCredits = 0;
+        let completedCount = 0;
+        let inProgressCount = 0;
+
+        courses.forEach((c) => {
+          const cr = Number(c.credits) || 0;
+          totalCredits += cr;
+          const stats = computeCourseStats(c);
+          if (stats.isComplete) {
+            completedCount++;
+            completedCredits += cr;
+            const g = convertGrade10To4(stats.finalScore);
+            totalWeighted10 += stats.finalScore * cr;
+            totalWeighted4 += (g.gpa4 || 0) * cr;
+            if (stats.finalScore >= 4.0) {
+              earnedCredits += cr;
+            }
+          } else {
+            inProgressCount++;
+          }
+        });
+
+        const gpa4 = completedCredits > 0 ? totalWeighted4 / completedCredits : null;
+        const gpa10 = completedCredits > 0 ? totalWeighted10 / completedCredits : null;
+
+        document.getElementById('kpi-gpa4').textContent = gpa4 !== null ? gpa4.toFixed(2) : '0.00';
+        document.getElementById('kpi-rank').textContent = getRankLabel(gpa4);
+        document.getElementById('kpi-gpa10').textContent = gpa10 !== null ? gpa10.toFixed(2) : '0.00';
+        document.getElementById('kpi-completed-count').textContent = `${completedCount} môn đã có đủ điểm`;
+        document.getElementById('kpi-credits-earned').textContent = earnedCredits;
+        document.getElementById('kpi-credits-total').textContent = `/ ${totalCredits} TC`;
+        document.getElementById('kpi-in-progress').textContent = inProgressCount;
+        elBadgeCount.textContent = courses.length;
+      }
+
+      // Render Course Select Dropdown
+      function renderCourseDropdown() {
+        const currentVal = elLoadCourse.value;
+        elLoadCourse.innerHTML = '<option value="">-- Tạo môn mới / Tính nháp tự do --</option>';
+        courses.forEach((c) => {
+          const opt = document.createElement('option');
+          opt.value = c.id;
+          const stats = computeCourseStats(c);
+          const tag = stats.isComplete ? `TK: ${stats.finalScore.toFixed(1)}` : `Thiếu ${stats.missing.map(m => m.short).join(', ')}`;
+          opt.textContent = `${c.name} (${c.credits} TC — ${tag})`;
+          elLoadCourse.appendChild(opt);
+        });
+        if (editingCourseId && courses.some(c => c.id === editingCourseId)) {
+          elLoadCourse.value = editingCourseId;
+        } else {
+          elLoadCourse.value = currentVal;
+        }
+      }
+
+      // Render Simulator & Smart Target Recommendations
+      function renderSimulator() {
+        const wBt = parseWeight(elWBt.value);
+        const wGk = parseWeight(elWGk.value);
+        const wCk = parseWeight(elWCk.value);
+        const totalW = wBt + wGk + wCk;
+
+        if (Math.abs(totalW - 100) > 0.01) {
+          elWeightWarning.classList.remove('hidden');
+          elWeightWarningText.textContent = `Tổng trọng số đang là ${totalW}% (cần 100%).`;
+        } else {
+          elWeightWarning.classList.add('hidden');
+        }
+
+        const nBt = totalW > 0 ? (wBt / totalW).toFixed(2) : '0.00';
+        const nGk = totalW > 0 ? (wGk / totalW).toFixed(2) : '0.00';
+        const nCk = totalW > 0 ? (wCk / totalW).toFixed(2) : '0.00';
+        elFormulaPreview.textContent = `Điểm = ${nBt}×BT + ${nGk}×GK + ${nCk}×CK`;
+
+        const targetRaw = parseScore(elTarget.value);
+        const target = targetRaw !== null ? targetRaw : 8.5;
+        const targetGrade = convertGrade10To4(target);
+        elTargetHint.textContent = `Mức ${targetGrade.letter} (${targetGrade.gpa4 !== null ? targetGrade.gpa4.toFixed(1) : '--'})`;
+
+        // Update target chip highlight
+        document.querySelectorAll('.target-chip').forEach((btn) => {
+          const v = parseFloat(btn.dataset.target);
+          if (Math.abs(v - target) < 0.01) {
+            btn.className = 'target-chip px-2.5 py-1 rounded-lg text-xs font-semibold border border-indigo-500 bg-indigo-50 text-indigo-700';
+          } else {
+            btn.className = 'target-chip px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:border-indigo-400';
+          }
+        });
+
+        const simCourse = {
+          weights: { bt: wBt, gk: wGk, ck: wCk },
+          scores: {
+            bt: parseScore(elBt.value),
+            gk: parseScore(elGk.value),
+            ck: parseScore(elCk.value)
+          }
+        };
+
+        const stats = computeCourseStats(simCourse);
+        const gap = Math.max(0, target - stats.earned);
+        const pct = target > 0 ? Math.min(100, Math.round((stats.earned / target) * 100)) : 100;
+
+        document.getElementById('sim-earned-points').textContent = stats.earned.toFixed(2);
+        document.getElementById('sim-target-display').textContent = `/ ${target.toFixed(2)}`;
+        document.getElementById('sim-progress-pct').textContent = `${pct}%`;
+        document.getElementById('sim-progress-bar').style.width = `${pct}%`;
+        document.getElementById('sim-max-possible-label').textContent = `Tối đa có thể đạt: ${stats.maxPossible.toFixed(2)}`;
+
+        const elGapBadge = document.getElementById('sim-gap-badge');
+        if (stats.earned >= target) {
+          elGapBadge.textContent = `Vượt mục tiêu +${(stats.earned - target).toFixed(2)}`;
+          elGapBadge.className = 'text-xs font-semibold text-emerald-600 mt-0.5';
+        } else {
+          elGapBadge.textContent = `Còn thiếu ${gap.toFixed(2)} điểm quy đổi`;
+          elGapBadge.className = 'text-xs font-semibold text-amber-600 mt-0.5';
+        }
+
+        const elStatusBadge = document.getElementById('sim-status-badge');
+        const elHeadline = document.getElementById('sim-headline');
+        const elSubline = document.getElementById('sim-subline');
+        const elRecContainer = document.getElementById('rec-cards-container');
+        const elRecSubtitle = document.getElementById('rec-subtitle');
+        const elWhatIfPanel = document.getElementById('whatif-panel');
+
+        elRecContainer.innerHTML = '';
+
+        if (totalW <= 0) {
+          elHeadline.textContent = 'Vui lòng nhập trọng số lớn hơn 0%';
+          elSubline.textContent = 'Tổng tỷ trọng BT, GK, CK cần lớn hơn 0 để tính toán.';
+          elWhatIfPanel.classList.add('hidden');
+          return;
+        }
+
+        // Case 1: All 3 entered
+        if (stats.missing.length === 0) {
+          const g = convertGrade10To4(stats.finalScore);
+          elStatusBadge.innerHTML = `<i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Đã đủ điểm`;
+          elStatusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700';
+          elHeadline.textContent = `Tổng kết: ${stats.finalScore.toFixed(2)} — Điểm ${g.letter} (${g.gpa4.toFixed(1)})`;
+          if (stats.finalScore >= target) {
+            elSubline.textContent = `Chúc mừng! Bạn đã đạt mục tiêu ${target.toFixed(1)} (dư ${(stats.finalScore - target).toFixed(2)} điểm).`;
+          } else {
+            elSubline.textContent = `Bạn còn cách mục tiêu ${target.toFixed(1)} là ${(target - stats.finalScore).toFixed(2)} điểm.`;
+          }
+          elRecSubtitle.textContent = 'Tất cả thành phần điểm đã được nhập';
+          elRecContainer.innerHTML = `
+            <div class="sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
+              Bạn đã nhập đủ cả 3 cột điểm (BT, GK, CK). Nếu muốn giả lập lại, hãy xóa trống 1 hoặc 2 ô điểm chưa thi.
+            </div>
+          `;
+          elWhatIfPanel.classList.add('hidden');
+          lucide.createIcons();
+          return;
+        }
+
+        // Case 2: Missing 1 component
+        if (stats.missing.length === 1) {
+          const m = stats.missing[0];
+          const needed = m.weight > 0 ? (target - stats.earned) / m.weight : Infinity;
+          const clampedNeeded = Math.max(0, needed);
+          const feas = getFeasibilityBadge(needed);
+
+          elStatusBadge.innerHTML = `<i data-lucide="target" class="w-3.5 h-3.5"></i> Còn thiếu ${m.short}`;
+          elStatusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700';
+
+          if (needed <= 0) {
+            elHeadline.textContent = `Bạn đã chắc chắn đạt mục tiêu ${target.toFixed(1)}!`;
+            elSubline.textContent = `Ngay cả khi ${m.label} = 0, điểm tích lũy hiện tại (${stats.earned.toFixed(2)}) đã đạt mục tiêu.`;
+          } else if (needed <= 10) {
+            elHeadline.textContent = `Cần tối thiểu ${clampedNeeded.toFixed(2)} điểm ${m.short}`;
+            elSubline.textContent = `Để đạt tổng kết ${target.toFixed(1)}, bài ${m.label} (chiếm ${Math.round(m.weight * 100)}%) cần đạt từ ${clampedNeeded.toFixed(2)} / 10.`;
+          } else {
+            elHeadline.textContent = `Không thể đạt ${target.toFixed(1)} (Tối đa ${stats.maxPossible.toFixed(2)})`;
+            const maxG = convertGrade10To4(stats.maxPossible);
+            elSubline.textContent = `Cần ${needed.toFixed(2)} điểm ${m.short} (vượt quá 10). Mức cao nhất bạn có thể đạt là ${stats.maxPossible.toFixed(2)} (${maxG.letter}).`;
+          }
+
+          elRecSubtitle.textContent = `Mức điểm cần đạt ở ${m.label} cho từng ngưỡng xếp loại`;
+          const milestones = [
+            { label: 'Mục tiêu của bạn', val: target, highlight: true },
+            { label: 'Đạt loại A (8.5)', val: 8.5 },
+            { label: 'Đạt loại B+ (8.0)', val: 8.0 },
+            { label: 'Đạt loại B (7.0)', val: 7.0 },
+            { label: 'Qua môn D (4.0)', val: 4.0 }
+          ];
+          const uniqueMilestones = milestones.filter((item, idx, arr) =>
+            idx === 0 || Math.abs(item.val - target) > 0.05
+          ).slice(0, 4);
+
+          uniqueMilestones.forEach((ms) => {
+            const req = m.weight > 0 ? (ms.val - stats.earned) / m.weight : Infinity;
+            const b = getFeasibilityBadge(req);
+            const displayReq = req <= 0 ? '0.00' : req > 10 ? `${req.toFixed(2)} (Quá 10)` : req.toFixed(2);
+            const card = document.createElement('div');
+            card.className = `rounded-xl border p-3.5 ${ms.highlight ? 'border-indigo-300 bg-indigo-50/50' : 'border-slate-200 bg-white'}`;
+            card.innerHTML = `
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-semibold text-slate-700">${ms.label}</span>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${b.cls}">${b.text}</span>
+              </div>
+              <div class="mt-2 text-lg font-extrabold text-slate-900">${m.short} &ge; ${displayReq}</div>
+            `;
+            elRecContainer.appendChild(card);
+          });
+
+          renderWhatIfSliders(stats, target);
+          lucide.createIcons();
+          return;
+        }
+
+        // Case 3: Missing 2 components (e.g., user only entered BT, missing GK & CK!)
+        if (stats.missing.length === 2) {
+          const [m1, m2] = stats.missing;
+          const sumW = m1.weight + m2.weight;
+          const balanced = sumW > 0 ? (target - stats.earned) / sumW : Infinity;
+
+          elStatusBadge.innerHTML = `<i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Mới có ${stats.entered.map(e => e.short).join(', ')} — Thiếu ${m1.short} &amp; ${m2.short}`;
+          elStatusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700';
+
+          if (balanced <= 0) {
+            elHeadline.textContent = `Đã đủ điểm đạt mục tiêu ${target.toFixed(1)}!`;
+            elSubline.textContent = `Điểm hiện tại đã vượt mục tiêu, bạn chỉ cần giữ phong độ ở ${m1.short} và ${m2.short}.`;
+          } else if (balanced <= 10) {
+            elHeadline.textContent = `Cần trung bình ${balanced.toFixed(2)} cho cả ${m1.short} & ${m2.short}`;
+            elSubline.textContent = `Còn thiếu ${gap.toFixed(2)} điểm quy đổi. Dưới đây là 4 phương án phối hợp điểm ${m1.short} và ${m2.short} để bạn chọn chiến lược.`;
+          } else {
+            elHeadline.textContent = `Không thể đạt ${target.toFixed(1)} (Tối đa ${stats.maxPossible.toFixed(2)})`;
+            elSubline.textContent = `Ngay cả khi ${m1.short} = 10 và ${m2.short} = 10, điểm tối đa là ${stats.maxPossible.toFixed(2)}.`;
+          }
+
+          elRecSubtitle.textContent = `Các cặp điểm (${m1.short}, ${m2.short}) giúp đạt mục tiêu ${target.toFixed(1)}`;
+
+          const scenarios = [];
+          // 1. Balanced
+          scenarios.push({
+            title: 'Phương án Cân bằng',
+            desc: 'Học đều cả hai phần còn lại',
+            v1: Math.max(0, balanced),
+            v2: Math.max(0, balanced)
+          });
+
+          // 2. Boost m1 (Safe early)
+          const safeM1 = Math.min(9.0, Math.max(7.5, Math.ceil(balanced * 2) / 2 + 0.5));
+          const reqM2ForSafe = m2.weight > 0 ? Math.max(0, (target - stats.earned - safeM1 * m1.weight) / m2.weight) : 0;
+          scenarios.push({
+            title: `Làm tốt ${m1.short} (Gỡ áp lực ${m2.short})`,
+            desc: `Tập trung lấy điểm cao ${m1.short} trước`,
+            v1: safeM1,
+            v2: reqM2ForSafe
+          });
+
+          // 3. Moderate m1, Push m2
+          const modM1 = Math.max(5.5, Math.min(7.5, Math.floor(balanced * 2) / 2 - 0.5));
+          const reqM2ForMod = m2.weight > 0 ? Math.max(0, (target - stats.earned - modM1 * m1.weight) / m2.weight) : 0;
+          scenarios.push({
+            title: `Bứt phá ở ${m2.short}`,
+            desc: `Nếu ${m1.short} ở mức khá, ${m2.short} cần gỡ lại`,
+            v1: modM1,
+            v2: reqM2ForMod
+          });
+
+          // 4. Max m2 (10.0) -> Minimum m1
+          const minM1 = m1.weight > 0 ? Math.max(0, (target - stats.earned - 10 * m2.weight) / m1.weight) : 0;
+          scenarios.push({
+            title: `Ngưỡng sàn ${m1.short} (nếu ${m2.short} = 10)`,
+            desc: `Mức tối thiểu ở ${m1.short} để còn cơ hội đạt ${target.toFixed(1)}`,
+            v1: minM1,
+            v2: 10.0
+          });
+
+          scenarios.forEach((sc) => {
+            const maxVal = Math.max(sc.v1, sc.v2);
+            const b = getFeasibilityBadge(maxVal);
+            const card = document.createElement('div');
+            card.className = 'rounded-xl border border-slate-200 bg-white p-3.5 hover:border-indigo-300 transition-colors';
+            card.innerHTML = `
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="text-xs font-bold text-slate-800">${sc.title}</div>
+                  <div class="text-[11px] text-slate-500 mt-0.5">${sc.desc}</div>
+                </div>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${b.cls}">${b.text}</span>
+              </div>
+              <div class="mt-3 flex items-center gap-2 text-sm font-extrabold">
+                <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800">${m1.short}: ${sc.v1 > 10 ? '>10' : sc.v1.toFixed(2)}</span>
+                <span class="text-slate-400">+</span>
+                <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700">${m2.short}: ${sc.v2 > 10 ? '>10' : sc.v2.toFixed(2)}</span>
+              </div>
+            `;
+            elRecContainer.appendChild(card);
+          });
+
+          renderWhatIfSliders(stats, target);
+          lucide.createIcons();
+          return;
+        }
+
+        // Case 4: Missing all 3 components
+        const avgAll = target;
+        elStatusBadge.innerHTML = `<i data-lucide="info" class="w-3.5 h-3.5"></i> Chưa nhập điểm nào`;
+        elStatusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700';
+        elHeadline.textContent = `Cần trung bình ${avgAll.toFixed(2)} cho cả BT, GK, CK`;
+        elSubline.textContent = `Hãy nhập ít nhất 1 điểm (VD: điểm BT) để hệ thống thu hẹp và đề cử chính xác hơn.`;
+        elRecSubtitle.textContent = 'Gợi ý phân bổ điểm mẫu theo công thức hiện tại';
+
+        const sample3 = [
+          { title: 'Đồng đều cả 3 mục', bt: target, gk: target, ck: target },
+          { title: 'Lấy điểm cao BT kéo CK', bt: Math.min(10, target + 1), gk: target, ck: Math.max(0, (target - Math.min(10, target + 1) * stats.parts[0].weight - target * stats.parts[1].weight) / (stats.parts[2].weight || 1)) }
+        ];
+        sample3.forEach((s) => {
+          const card = document.createElement('div');
+          card.className = 'rounded-xl border border-slate-200 bg-white p-3.5';
+          card.innerHTML = `
+            <div class="text-xs font-bold text-slate-800 mb-2">${s.title}</div>
+            <div class="flex flex-wrap gap-1.5 text-xs font-bold">
+              <span class="px-2 py-1 rounded bg-slate-100 text-slate-700">BT: ${s.bt.toFixed(1)}</span>
+              <span class="px-2 py-1 rounded bg-slate-100 text-slate-700">GK: ${s.gk.toFixed(1)}</span>
+              <span class="px-2 py-1 rounded bg-indigo-50 text-indigo-700">CK: ${s.ck > 10 ? '>10' : s.ck.toFixed(1)}</span>
+            </div>
+          `;
+          elRecContainer.appendChild(card);
+        });
+        renderWhatIfSliders(stats, target);
+        lucide.createIcons();
+      }
+
+      function renderWhatIfSliders(stats, target) {
+        const panel = document.getElementById('whatif-panel');
+        const container = document.getElementById('whatif-sliders');
+        if (stats.missing.length === 0) {
+          panel.classList.add('hidden');
+          return;
+        }
+        panel.classList.remove('hidden');
+        container.innerHTML = '';
+
+        const simValues = {};
+        stats.missing.forEach((m) => {
+          simValues[m.key] = Math.min(10, Math.max(0, Math.round(target * 10) / 10));
+        });
+
+        function updateWhatIfReadout() {
+          let total = stats.earned;
+          stats.missing.forEach((m) => {
+            total += simValues[m.key] * m.weight;
+          });
+          const g = convertGrade10To4(total);
+          const elTotal = document.getElementById('whatif-total');
+          const elLetter = document.getElementById('whatif-letter');
+          elTotal.textContent = total.toFixed(2);
+          elTotal.className = total >= target ? 'text-lg font-extrabold text-emerald-600' : 'text-lg font-extrabold text-amber-600';
+          elLetter.textContent = g.letter;
+          elLetter.className = `ml-1 text-xs font-bold px-1.5 py-0.5 rounded ${g.badge}`;
+        }
+
+        stats.missing.forEach((m) => {
+          const row = document.createElement('div');
+          row.className = 'bg-slate-50 rounded-xl p-3 border border-slate-200';
+          row.innerHTML = `
+            <div class="flex items-center justify-between text-xs font-semibold text-slate-700 mb-1.5">
+              <span>Giả lập ${m.label} (${Math.round(m.weight * 100)}%)</span>
+              <span id="whatif-val-${m.key}" class="text-sm font-extrabold text-indigo-600">${simValues[m.key].toFixed(1)}</span>
+            </div>
+            <input id="whatif-range-${m.key}" type="range" min="0" max="10" step="0.1" value="${simValues[m.key]}" class="w-full accent-indigo-600 cursor-pointer" />
+          `;
+          container.appendChild(row);
+
+          const rangeEl = row.querySelector(`#whatif-range-${m.key}`);
+          const valEl = row.querySelector(`#whatif-val-${m.key}`);
+          rangeEl.addEventListener('input', (e) => {
+            const v = parseFloat(e.target.value);
+            simValues[m.key] = v;
+            valEl.textContent = v.toFixed(1);
+            updateWhatIfReadout();
+          });
+        });
+
+        updateWhatIfReadout();
+      }
+
+      // Render Courses Table & Filters
+      function renderSemesterFilter() {
+        const elSem = document.getElementById('filter-semester');
+        const prev = elSem.value;
+        const sems = Array.from(new Set(courses.map(c => c.semester).filter(Boolean)));
+        elSem.innerHTML = '<option value="ALL">Tất cả học kỳ</option>';
+        sems.forEach((s) => {
+          const opt = document.createElement('option');
+          opt.value = s;
+          opt.textContent = s;
+          elSem.appendChild(opt);
+        });
+        if (sems.includes(prev)) elSem.value = prev;
+      }
+
+      function renderCoursesTable() {
+        renderSemesterFilter();
+        const q = document.getElementById('filter-search').value.trim().toLowerCase();
+        const sem = document.getElementById('filter-semester').value;
+        const st = document.getElementById('filter-status').value;
+
+        const filtered = courses.filter((c) => {
+          if (q && !c.name.toLowerCase().includes(q)) return false;
+          if (sem !== 'ALL' && c.semester !== sem) return false;
+          const stats = computeCourseStats(c);
+          if (st === 'COMPLETE' && !stats.isComplete) return false;
+          if (st === 'INCOMPLETE' && stats.isComplete) return false;
+          return true;
+        });
+
+        const tbody = document.getElementById('courses-tbody');
+        const emptyEl = document.getElementById('empty-courses-state');
+        tbody.innerHTML = '';
+
+        if (filtered.length === 0) {
+          emptyEl.classList.remove('hidden');
+        } else {
+          emptyEl.classList.add('hidden');
+        }
+
+        filtered.forEach((c) => {
+          const stats = computeCourseStats(c);
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-slate-50/80 transition-colors';
+
+          const fmtScore = (val) => val !== null
+            ? `<span class="font-semibold text-slate-800">${val.toFixed(1)}</span>`
+            : `<span class="text-[11px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-400">Trống</span>`;
+
+          let finalCell = '';
+          let targetCell = '';
+
+          if (stats.isComplete) {
+            const g = convertGrade10To4(stats.finalScore);
+            finalCell = `
+              <div class="font-extrabold text-slate-900">${stats.finalScore.toFixed(2)}</div>
+              <span class="inline-block mt-0.5 text-[11px] font-bold px-2 py-0.5 rounded-full ${g.badge}">${g.letter} (${g.gpa4.toFixed(1)})</span>
+            `;
+            const diff = stats.finalScore - (c.target || 8.5);
+            targetCell = diff >= 0
+              ? `<span class="text-xs font-semibold text-emerald-600">Đạt mục tiêu ${(c.target || 8.5).toFixed(1)} (+${diff.toFixed(2)})</span>`
+              : `<span class="text-xs font-semibold text-rose-600">Thiếu ${Math.abs(diff).toFixed(2)} so với ${(c.target || 8.5).toFixed(1)}</span>`;
+          } else {
+            finalCell = `<span class="text-xs font-medium text-amber-600">Đã có ${stats.earned.toFixed(2)}</span>`;
+            const tgt = c.target || 8.5;
+            if (stats.missing.length === 1) {
+              const m = stats.missing[0];
+              const req = m.weight > 0 ? Math.max(0, (tgt - stats.earned) / m.weight) : Infinity;
+              targetCell = req > 10
+                ? `<span class="text-xs font-semibold text-rose-600">Mục tiêu ${tgt.toFixed(1)}: Khó đạt (${m.short} cần ${req.toFixed(1)})</span>`
+                : `<span class="text-xs font-semibold text-indigo-600">Mục tiêu ${tgt.toFixed(1)}: Cần ${m.short} &ge; ${req.toFixed(2)}</span>`;
+            } else if (stats.missing.length === 2) {
+              const sumW = stats.missing[0].weight + stats.missing[1].weight;
+              const avg = sumW > 0 ? Math.max(0, (tgt - stats.earned) / sumW) : Infinity;
+              targetCell = `<span class="text-xs font-semibold text-indigo-600">Mục tiêu ${tgt.toFixed(1)}: TB ${stats.missing.map(m => m.short).join('+')} &ge; ${avg > 10 ? '>10' : avg.toFixed(2)}</span>`;
+            } else {
+              targetCell = `<span class="text-xs text-slate-500">Mục tiêu ${tgt.toFixed(1)} (Chưa có điểm)</span>`;
+            }
+          }
+
+          tr.innerHTML = `
+            <td class="py-3 px-4">
+              <div class="font-bold text-slate-900">${c.name}</div>
+              <div class="text-xs text-slate-500">${c.semester || 'Chưa phân kỳ'}</div>
+            </td>
+            <td class="py-3 px-3 text-center font-semibold text-slate-700">${c.credits}</td>
+            <td class="py-3 px-3 text-center text-xs text-slate-500 font-mono">${c.weights.bt}-${c.weights.gk}-${c.weights.ck}</td>
+            <td class="py-3 px-3 text-center">${fmtScore(c.scores.bt)}</td>
+            <td class="py-3 px-3 text-center">${fmtScore(c.scores.gk)}</td>
+            <td class="py-3 px-3 text-center">${fmtScore(c.scores.ck)}</td>
+            <td class="py-3 px-3 text-center">${finalCell}</td>
+            <td class="py-3 px-4">${targetCell}</td>
+            <td class="py-3 px-4 text-right whitespace-nowrap">
+              <button type="button" data-action="edit" data-id="${c.id}" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 px-2 py-1 rounded-lg hover:bg-indigo-50 mr-1">Mô phỏng / Sửa</button>
+              <button type="button" data-action="delete" data-id="${c.id}" class="text-xs font-semibold text-rose-600 hover:text-rose-800 px-2 py-1 rounded-lg hover:bg-rose-50">Xóa</button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        renderCharts();
+      }
+
+      // Render Charts
+      function renderCharts() {
+        if (typeof Chart === 'undefined') return;
+
+        const gradeOrder = ['A+', 'A', 'B+', 'B', 'C+', 'C', 'D+', 'D', 'F'];
+        const counts = { 'A+': 0, 'A': 0, 'B+': 0, 'B': 0, 'C+': 0, 'C': 0, 'D+': 0, 'D': 0, 'F': 0 };
+
+        courses.forEach((c) => {
+          const stats = computeCourseStats(c);
+          if (stats.isComplete) {
+            const g = convertGrade10To4(stats.finalScore);
+            if (counts[g.letter] !== undefined) counts[g.letter]++;
+          }
+        });
+
+        const ctxDist = document.getElementById('chart-grade-dist').getContext('2d');
+        if (chartDist) chartDist.destroy();
+        chartDist = new Chart(ctxDist, {
+          type: 'bar',
+          data: {
+            labels: gradeOrder,
+            datasets: [{
+              label: 'Số môn học',
+              data: gradeOrder.map(l => counts[l]),
+              backgroundColor: [
+                '#10b981', '#059669', '#0ea5e9', '#3b82f6',
+                '#f59e0b', '#d97706', '#f97316', '#ea580c', '#ef4444'
+              ],
+              borderRadius: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: { beginAtZero: true, ticks: { stepSize: 1 } }
+            }
+          }
+        });
+
+        const labels = courses.map(c => c.name.length > 18 ? c.name.slice(0, 16) + '…' : c.name);
+        const earnedData = courses.map(c => Number(computeCourseStats(c).earned.toFixed(2)));
+        const targetData = courses.map(c => Number((c.target || 8.5).toFixed(2)));
+
+        const ctxComp = document.getElementById('chart-target-compare').getContext('2d');
+        if (chartCompare) chartCompare.destroy();
+        chartCompare = new Chart(ctxComp, {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [
+              {
+                label: 'Điểm đã tích lũy',
+                data: earnedData,
+                backgroundColor: '#4f46e5',
+                borderRadius: 6
+              },
+              {
+                label: 'Mục tiêu',
+                data: targetData,
+                backgroundColor: '#cbd5e1',
+                borderRadius: 6
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: { beginAtZero: true, max: 10 }
+            }
+          }
+        });
+      }
+
+      // Tab Switching
+      function switchTab(tab) {
+        activeTab = tab;
+        if (tab === 'simulator') {
+          elViewSim.classList.remove('hidden');
+          elViewCourses.classList.add('hidden');
+          elTabSim.classList.add('tab-active');
+          elTabSim.classList.remove('text-slate-600', 'hover:bg-slate-100');
+          elTabCourses.classList.remove('tab-active');
+          elTabCourses.classList.add('text-slate-600', 'hover:bg-slate-100');
+          renderSimulator();
+        } else {
+          elViewSim.classList.add('hidden');
+          elViewCourses.classList.remove('hidden');
+          elTabCourses.classList.add('tab-active');
+          elTabCourses.classList.remove('text-slate-600', 'hover:bg-slate-100');
+          elTabSim.classList.remove('tab-active');
+          elTabSim.classList.add('text-slate-600', 'hover:bg-slate-100');
+          renderCoursesTable();
+        }
+      }
+
+      function resetForm() {
+        editingCourseId = null;
+        elLoadCourse.value = '';
+        elName.value = '';
+        elCredits.value = '3';
+        elSemester.value = 'HK1 2026';
+        elWBt.value = '20';
+        elWGk.value = '30';
+        elWCk.value = '50';
+        elBt.value = '';
+        elGk.value = '';
+        elCk.value = '';
+        elTarget.value = '8.5';
+        elBtnSaveLabel.textContent = 'Lưu vào bảng điểm';
+        renderSimulator();
+      }
+
+      function populateFormFromCourse(course) {
+        editingCourseId = course.id;
+        elLoadCourse.value = course.id;
+        elName.value = course.name;
+        elCredits.value = course.credits;
+        elSemester.value = course.semester || '';
+        elWBt.value = course.weights.bt;
+        elWGk.value = course.weights.gk;
+        elWCk.value = course.weights.ck;
+        elBt.value = course.scores.bt !== null ? course.scores.bt : '';
+        elGk.value = course.scores.gk !== null ? course.scores.gk : '';
+        elCk.value = course.scores.ck !== null ? course.scores.ck : '';
+        elTarget.value = course.target || 8.5;
+        elBtnSaveLabel.textContent = 'Cập nhật môn học';
+        renderSimulator();
+      }
+
+      // Event Listeners
+      elTabSim.addEventListener('click', () => switchTab('simulator'));
+      elTabCourses.addEventListener('click', () => switchTab('courses'));
+
+      document.getElementById('btn-add-new-from-table').addEventListener('click', () => {
+        resetForm();
+        switchTab('simulator');
+        elName.focus();
+      });
+
+      document.getElementById('btn-reset-form').addEventListener('click', resetForm);
+
+      elLoadCourse.addEventListener('change', (e) => {
+        const id = e.target.value;
+        if (!id) {
+          resetForm();
+          return;
+        }
+        const found = courses.find(c => c.id === id);
+        if (found) populateFormFromCourse(found);
+      });
+
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const [b, g, c] = btn.dataset.preset.split(',');
+          elWBt.value = b;
+          elWGk.value = g;
+          elWCk.value = c;
+          renderSimulator();
+        });
+      });
+
+      document.getElementById('btn-normalize-weights').addEventListener('click', () => {
+        const b = parseWeight(elWBt.value);
+        const g = parseWeight(elWGk.value);
+        const c = parseWeight(elWCk.value);
+        const sum = b + g + c;
+        if (sum <= 0) {
+          elWBt.value = 20; elWGk.value = 30; elWCk.value = 50;
+        } else {
+          const nb = Math.round((b / sum) * 100);
+          const ng = Math.round((g / sum) * 100);
+          const nc = 100 - nb - ng;
+          elWBt.value = nb; elWGk.value = ng; elWCk.value = nc;
+        }
+        renderSimulator();
+      });
+
+      document.querySelectorAll('.target-chip').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          elTarget.value = btn.dataset.target;
+          renderSimulator();
+        });
+      });
+
+      [elWBt, elWGk, elWCk, elBt, elGk, elCk, elTarget].forEach((input) => {
+        input.addEventListener('input', renderSimulator);
+      });
+
+      elBtnSave.addEventListener('click', () => {
+        const name = elName.value.trim();
+        if (!name) {
+          showToast('Vui lòng nhập tên môn học trước khi lưu.', 'error');
+          elName.focus();
+          return;
+        }
+        const credits = Math.max(1, parseInt(elCredits.value, 10) || 3);
+        const semester = elSemester.value.trim() || 'HK1 2026';
+        const wBt = parseWeight(elWBt.value);
+        const wGk = parseWeight(elWGk.value);
+        const wCk = parseWeight(elWCk.value);
+        if (wBt + wGk + wCk <= 0) {
+          showToast('Tổng trọng số phải lớn hơn 0%.', 'error');
+          return;
+        }
+
+        const payload = {
+          id: editingCourseId || 'c_' + Date.now(),
+          name,
+          credits,
+          semester,
+          weights: { bt: wBt, gk: wGk, ck: wCk },
+          scores: {
+            bt: parseScore(elBt.value),
+            gk: parseScore(elGk.value),
+            ck: parseScore(elCk.value)
+          },
+          target: parseScore(elTarget.value) ?? 8.5
+        };
+
+        if (editingCourseId) {
+          const idx = courses.findIndex(c => c.id === editingCourseId);
+          if (idx !== -1) courses[idx] = payload;
+          showToast(`Đã cập nhật môn "${name}".`);
+        } else {
+          courses.unshift(payload);
+          editingCourseId = payload.id;
+          elBtnSaveLabel.textContent = 'Cập nhật môn học';
+          showToast(`Đã thêm môn "${name}" vào bảng điểm.`);
+        }
+
+        saveCourses();
+        renderKPIs();
+        renderCourseDropdown();
+        if (activeTab === 'courses') renderCoursesTable();
+      });
+
+      // Table actions (delegation)
+      document.getElementById('courses-tbody').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+        const id = btn.dataset.id;
+        const course = courses.find(c => c.id === id);
+        if (!course) return;
+
+        if (action === 'edit') {
+          populateFormFromCourse(course);
+          switchTab('simulator');
+        } else if (action === 'delete') {
+          courses = courses.filter(c => c.id !== id);
+          if (editingCourseId === id) resetForm();
+          saveCourses();
+          renderKPIs();
+          renderCourseDropdown();
+          renderCoursesTable();
+          showToast(`Đã xóa môn "${course.name}".`, 'info');
+        }
+      });
+
+      ['filter-search', 'filter-semester', 'filter-status'].forEach((id) => {
+        document.getElementById(id).addEventListener('input', renderCoursesTable);
+        document.getElementById(id).addEventListener('change', renderCoursesTable);
+      });
+
+      // Data Modal
+      const elModal = document.getElementById('data-modal');
+      document.getElementById('btn-open-data-modal').addEventListener('click', () => elModal.classList.remove('hidden'));
+      document.getElementById('btn-close-data-modal').addEventListener('click', () => elModal.classList.add('hidden'));
+      elModal.addEventListener('click', (e) => {
+        if (e.target === elModal) elModal.classList.add('hidden');
+      });
+
+      document.getElementById('btn-export-json').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(courses, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'studyscore-bang-diem.json';
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Đã xuất file sao lưu JSON.');
+      });
+
+      document.getElementById('input-import-json').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (!Array.isArray(parsed)) throw new Error('Invalid format');
+            courses = parsed;
+            saveCourses();
+            resetForm();
+            renderKPIs();
+            renderCourseDropdown();
+            if (activeTab === 'courses') renderCoursesTable();
+            elModal.classList.add('hidden');
+            showToast(`Đã nhập ${courses.length} môn học.`);
+          } catch (err) {
+            showToast('File JSON không hợp lệ.', 'error');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('btn-restore-sample').addEventListener('click', () => {
+        courses = JSON.parse(JSON.stringify(SAMPLE_COURSES));
+        saveCourses();
+        resetForm();
+        renderKPIs();
+        renderCourseDropdown();
+        if (activeTab === 'courses') renderCoursesTable();
+        elModal.classList.add('hidden');
+        showToast('Đã khôi phục dữ liệu mẫu.');
+      });
+
+      // Init
+      courses = loadCourses();
+      renderKPIs();
+      renderCourseDropdown();
+      // Pre-load the 2nd sample course (only BT entered) so user immediately sees the recommender in action!
+      const demoCourse = courses.find(c => c.id === 'c2') || courses[0];
+      if (demoCourse) {
+        populateFormFromCourse(demoCourse);
+      } else {
+        renderSimulator();
+      }
+      lucide.createIcons();
+    })();
+  </script>
+</body>
+</html>
